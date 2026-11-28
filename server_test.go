@@ -2,10 +2,10 @@ package main
 
 import (
 	"io"
-	"io/ioutil"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"testing"
 	"time"
 
@@ -144,20 +144,24 @@ func _sendAndRecvWS(addr string, msg string) string {
 }
 
 func TestServer(t *testing.T) {
-	cfgfile := "config.example.yaml"
+	cfgfile := "testdata/config.yaml"
 
 	log.Default.Level = log.DEBUG
 
-	data, err := ioutil.ReadFile(cfgfile)
+	data, err := os.ReadFile(cfgfile)
 	if err != nil {
-		log.Fatal(err)
+		t.Fatal(err)
 	}
 	var cfg conf
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		log.Fatal(err)
+	if err := yaml.UnmarshalStrict(data, &cfg); err != nil {
+		t.Fatal(err)
 	}
 
-	makeServers(cfg)
+	srv, err := makeServers(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
 
 	go echoServer("127.0.0.1:2903")
 	go echoServer("127.0.0.1:2904")

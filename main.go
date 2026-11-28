@@ -2,7 +2,6 @@ package main
 
 import (
 	"flag"
-	"io/ioutil"
 	"os"
 	"os/signal"
 	"syscall"
@@ -20,13 +19,13 @@ func main() {
 	flag.StringVar(&loglevel, "log_level", "INFO", "log level")
 	flag.Parse()
 
-	data, err := ioutil.ReadFile(cfgfile)
+	data, err := os.ReadFile(cfgfile)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	var cfg conf
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	if err := yaml.UnmarshalStrict(data, &cfg); err != nil {
 		log.Fatal(err)
 	}
 
@@ -42,12 +41,14 @@ func main() {
 		log.Default.Level = lv
 	}
 
-	makeServers(cfg)
+	srv, err := makeServers(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	ch := make(chan os.Signal, 2)
 	signal.Notify(ch, syscall.SIGINT, syscall.SIGTERM)
-	select {
-	case s := <-ch:
-		log.Printf("received signal %s, exit.", s)
-	}
+	s := <-ch
+	log.Printf("received signal %s, exit.", s)
+	srv.Close()
 }
